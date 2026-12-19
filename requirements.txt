@@ -1,0 +1,10 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-dotenv>=1.0
+httpx>=0.27
+pydantic>=2.12.4
+google-genai>=1.0
+openai>=1.66.0
+galileo>=2.7
+agent-control-sdk>=8.15
+langgraph>=0.2

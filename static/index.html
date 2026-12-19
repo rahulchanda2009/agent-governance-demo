@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>M&amp;M · Agent Governance Demo</title>
+<style>
+:root{--bg:#0b0d12;--pn:#121620;--cd:#1a1f2b;--ln:#2b3245;--tx:#e9ecf3;--mu:#8b93a7;--sp:#f26b1d;--ga:#a78bfa;--rs:#8c9eff;--en:#94a3b8;--ok:#22c55e;--wa:#f5a524;--bl:#ef4444}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:13px Arial,Helvetica,sans-serif;display:flex;flex-direction:column}
+.mu{color:var(--mu)}
+header{padding:14px 24px 8px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.kick{color:var(--ga);font-weight:700;letter-spacing:.18em;font-size:11px}
+h1{margin:6px 0 2px;font-size:20px}
+.meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px}
+.pill{border:1px solid var(--ln);background:var(--cd);border-radius:20px;padding:3px 10px;color:var(--mu)}
+.pill b{color:var(--tx)}
+.pill.env{border-color:var(--sp);color:var(--sp);font-weight:700}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:var(--mu)}
+.dot.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}.dot.bad{background:var(--bl)}
+.meta a{color:var(--ga);text-decoration:none;font-weight:700;border:1px solid var(--ga);border-radius:20px;padding:3px 10px}
+.meta a:hover{background:rgba(167,139,250,.12)}
+nav{display:flex;gap:6px;padding:0 24px;border-bottom:1px solid var(--ln)}
+.tab{padding:9px 16px;cursor:pointer;color:var(--mu);font-weight:700;border-bottom:2px solid transparent}
+.tab.active{color:var(--tx);border-bottom-color:var(--sp)}
+.bar{display:flex;gap:8px;align-items:center;padding:10px 24px}
+.sub{background:var(--cd);color:var(--mu);border:1px solid var(--ln);border-radius:6px;padding:6px 14px;cursor:pointer;font-weight:700;font-size:13px}
+.sub:hover{border-color:var(--sp)}
+.sub.active{background:var(--sp);border-color:var(--sp);color:#fff}
+.bar .hint{margin-left:auto;font-size:12px}
+.warnbar{margin:0 24px 10px;border:1px solid var(--wa);background:rgba(245,165,36,.08);color:var(--wa);border-radius:8px;padding:9px 12px;display:none}
+.warnbar code{color:var(--tx);background:var(--cd);border:1px solid var(--ln);border-radius:4px;padding:1px 6px}
+main{flex:1;display:flex;flex-direction:column;min-height:0}
+.sec{display:none;flex:1;flex-direction:column;min-height:0}.sec.active{display:flex}
+.pane{display:none;flex:1;min-height:0;padding:0 24px 16px}.pane.active{display:flex}
+iframe{flex:1;width:100%;min-height:640px;border:1px solid var(--ln);border-radius:10px;background:var(--bg)}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="kick">M&amp;M · AGENT GOVERNANCE · TRACED, EVALUATED AND CONTROLLED BY GALILEO</div>
+    <h1>Every step traced. Every risky action decided by Galileo.</h1>
+    <div class="mu">Demo environment with dummy data. Decisions in Live Demo come from Galileo Agent Control in real time.</div>
+  </div>
+  <div class="meta" id="hdr"><span class="pill">Connecting…</span></div>
+</header>
+
+<nav>
+  <div class="tab active" data-tab="proc">Procurement Workflow Agent</div>
+  <div class="tab" data-tab="fed">Federated Multi-Agent Analyst</div>
+</nav>
+
+<main>
+  <!-- Procurement (served by this process, port 8010) -->
+  <section class="sec active" id="sec-proc">
+    <div class="bar">
+      <button class="sub" data-pane="arch">Architecture</button>
+      <button class="sub active" data-pane="demo">Live Demo</button>
+      <span class="hint mu">Live Demo runs the workflow for real: Gemini / Llama, ERP, ServiceNow and Galileo Agent Control.</span>
+    </div>
+    <div class="pane" data-pane="arch">
+      <iframe data-src="architecture.html?demo=procurement&amp;mode=story" title="Procurement architecture"></iframe>
+    </div>
+    <div class="pane active" data-pane="demo">
+      <iframe data-src="architecture.html?demo=procurement&amp;mode=live" title="Procurement live demo"></iframe>
+    </div>
+  </section>
+
+  <!-- Federated (served by its own process, port 8011) -->
+  <section class="sec" id="sec-fed">
+    <div class="bar">
+      <button class="sub" data-pane="arch">Architecture</button>
+      <button class="sub active" data-pane="demo">Live Demo</button>
+      <span class="hint mu">Planner → data agent (read-only OT path) → report agent, in one correlated Galileo trace.</span>
+    </div>
+    <div class="warnbar" id="fed-down">
+      The Federated process is not running. In a second terminal run <code>./run_federated.sh</code>, then reload this page.
+    </div>
+    <div class="pane" data-pane="arch">
+      <iframe data-fed="/federated.html?mode=story" title="Federated architecture"></iframe>
+    </div>
+    <div class="pane active" data-pane="demo">
+      <iframe data-fed="/federated.html?mode=live" title="Federated live demo"></iframe>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const FED = `${location.protocol}//${location.hostname}:8011`;
+const PROC = {meta: null, health: null};
+const FEDS = {meta: null, up: null};
+let active = "proc";
+
+// ---------------- header ----------------
+function pills(env, ready, agent, stream, url) {
+  return `
+    <span class="pill env">${esc(env)}</span>
+    <span class="pill"><span class="dot ${ready ? "ok" : "bad"}"></span>Agent Control <b>${ready ? "ready" : "not ready"}</b></span>
+    <span class="pill">Agent <b>${esc(agent)}</b></span>
+    <span class="pill">Stream <b>${esc(stream)}</b></span>
+    ${url ? `<a href="${esc(url)}" target="_blank">Open in Galileo ↗</a>` : ""}`;
+}
+
+function renderHdr() {
+  if (active === "proc") {
+    if (!PROC.meta) { $("hdr").innerHTML = `<span class="pill"><span class="dot bad"></span>Backend not reachable</span>`; return; }
+    const m = PROC.meta, ready = PROC.health && PROC.health.agent_control && PROC.health.agent_control.ready;
+    $("hdr").innerHTML = pills((m.env || "").toUpperCase(), ready, m.agent, m.stream, m.stream_url)
+      + `<a href="${esc(m.servicenow_list_url)}" target="_blank">ServiceNow tickets ↗</a>`;
+  } else if (FEDS.up === false) {
+    $("hdr").innerHTML = `<span class="pill"><span class="dot bad"></span>Federated process <b>not running</b></span>`;
+  } else if (!FEDS.meta) {
+    $("hdr").innerHTML = `<span class="pill">Connecting to the Federated process…</span>`;
+  } else {
+    const m = FEDS.meta;
+    $("hdr").innerHTML = pills(m.env, m.controls_ready, m.agent, m.stream, m.stream_url);
+  }
+}
+
+// ---------------- frames ----------------
+function loadFrames(scope) {
+  scope.querySelectorAll(".pane.active iframe").forEach(f => {
+    if (f.getAttribute("src")) return;
+    if (f.dataset.fed) { if (FEDS.up) f.src = FED + f.dataset.fed; }
+    else if (f.dataset.src) f.src = f.dataset.src;
+  });
+}
+
+// ---------------- data ----------------
+async function loadProc() {
+  try {
+    [PROC.meta, PROC.health] = await Promise.all([
+      fetch("/api/procurement/meta").then(r => r.json()),
+      fetch("/api/health").then(r => r.json()),
+    ]);
+  } catch (e) { PROC.meta = null; }
+}
+
+async function loadFed() {
+  try {
+    const r = await fetch(FED + "/api/federated/meta");
+    if (!r.ok) throw new Error(r.status);
+    FEDS.meta = await r.json(); FEDS.up = true;
+  } catch (e) { FEDS.meta = null; FEDS.up = false; }
+  $("fed-down").style.display = FEDS.up ? "none" : "block";
+}
+
+// ---------------- tabs ----------------
+document.querySelectorAll(".tab").forEach(t => t.onclick = async () => {
+  active = t.dataset.tab;
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x === t));
+  document.querySelectorAll(".sec").forEach(s => s.classList.toggle("active", s.id === "sec-" + active));
+  renderHdr();
+  if (active === "fed" && FEDS.up !== true) { await loadFed(); renderHdr(); }
+  loadFrames($("sec-" + active));
+});
+
+document.querySelectorAll(".sec").forEach(sec => sec.querySelectorAll(".sub").forEach(b => b.onclick = () => {
+  sec.querySelectorAll(".sub").forEach(x => x.classList.toggle("active", x === b));
+  sec.querySelectorAll(".pane").forEach(p => p.classList.toggle("active", p.dataset.pane === b.dataset.pane));
+  loadFrames(sec);
+}));
+
+// ---------------- init ----------------
+(async () => {
+  await loadProc();
+  renderHdr();
+  loadFrames($("sec-proc"));
+  loadFed();   // pre-check in the background so the Federated tab opens instantly
+})();
+</script>
+</body>
+</html>

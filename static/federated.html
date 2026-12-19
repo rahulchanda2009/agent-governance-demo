@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Federated Multi-Agent Analyst · Data Flow with Galileo</title>
+<style>
+:root{--bg:#0b0d12;--pn:#121620;--cd:#1a1f2b;--ln:#2b3245;--tx:#e9ecf3;--mu:#8b93a7;--sp:#f26b1d;--ga:#a78bfa;--rs:#8c9eff;--en:#94a3b8;--ok:#22c55e;--wa:#f5a524;--bl:#ef4444}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:13px Arial,Helvetica,sans-serif}
+.mu{color:var(--mu)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--ln)}
+.ctl select,.ctl button{background:var(--cd);color:var(--tx);border:1px solid var(--ln);border-radius:6px;padding:6px 11px;cursor:pointer;font-size:13px}
+.ctl button:hover{border-color:var(--sp)}.ctl .pri{background:var(--sp);border-color:var(--sp);font-weight:700}
+.ctl button:disabled{opacity:.45;cursor:not-allowed}
+.ctl label{color:var(--mu);display:flex;gap:6px;align-items:center}
+.lg{margin-left:auto;display:flex;gap:12px;font-size:12px;color:var(--mu);flex-wrap:wrap}.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+.wrap{display:grid;grid-template-columns:minmax(700px,1fr) 380px;gap:16px;padding:12px 16px}
+@media(max-width:1150px){.wrap{grid-template-columns:1fr}}
+.q{background:var(--cd);border:1px solid var(--ln);border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:14px}
+#dg{position:relative}#sv{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:5}
+.ly{display:grid;grid-template-columns:150px 1fr;gap:12px;border:1px solid var(--ln);border-radius:10px;padding:9px 11px;background:var(--pn)}
+.ly.ap{background:rgba(242,107,29,.06);border-color:rgba(242,107,29,.45)}.ly.en{background:rgba(148,163,184,.06);border-color:rgba(148,163,184,.4)}
+.rl{display:flex;flex-direction:column;justify-content:center}.rl small{color:var(--mu);font-weight:700;font-size:10px;letter-spacing:.14em}
+.rl b{font-size:13.5px;margin:2px 0}.rl i{font-style:normal;font-weight:700;font-size:10px;letter-spacing:.1em}
+.gp{height:28px;display:flex;align-items:center;justify-content:center}.gp span{border:1px solid var(--ln);border-radius:20px;padding:2px 12px;font-size:11px;color:var(--mu)}
+.r1{display:grid;grid-template-columns:1fr;gap:10px}.r4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.nd{background:var(--cd);border:1px solid var(--ln);border-radius:8px;padding:7px 9px;position:relative;transition:box-shadow .35s,border-color .35s}
+.nd b{display:block;font-size:12.5px}.nd b em{font-style:normal;color:var(--sp);margin-right:4px}.nd span{color:var(--mu);font-size:11px}
+.nd.gt{border-color:var(--ga);background:rgba(167,139,250,.10)}.nd.gt b em{color:var(--ga)}
+.nd.hp{border-color:rgba(242,107,29,.6)}
+.nd.ok{border-color:var(--ok);box-shadow:0 0 14px rgba(34,197,94,.45)}.nd.warn{border-color:var(--wa);box-shadow:0 0 14px rgba(245,165,36,.5)}
+.nd.block{border-color:var(--bl);box-shadow:0 0 16px rgba(239,68,68,.6)}
+.nd.on{outline:2px solid var(--sp);outline-offset:3px}.nd.gq{outline:2px dashed var(--ga);outline-offset:3px}
+.fl{display:grid;grid-template-columns:1fr 18px 1fr 18px 1fr 18px 1fr;align-items:center}
+.ar{color:var(--sp);text-align:center;font-weight:700}
+.rowh{font-size:10.5px;font-weight:700;letter-spacing:.12em;color:var(--mu);margin:12px 0 6px}
+.ah{display:flex;justify-content:space-between;margin-bottom:4px;font-size:11px}.ah b{color:var(--sp);letter-spacing:.14em}
+.gb{position:absolute;right:6px;bottom:-10px;background:var(--ga);color:#140f24;font:700 10px Arial;border-radius:10px;padding:2px 7px;transform:scale(0);transition:transform .35s cubic-bezier(.3,1.6,.5,1);z-index:3}
+.gb.show{transform:scale(1)}.gb.warn{background:var(--wa)}.gb.block{background:var(--bl);color:#fff}
+.gal{margin-top:16px;border:1px dashed var(--ga);border-radius:8px;padding:8px 11px;position:relative;background:rgba(167,139,250,.08)}
+.gal small{display:block;color:var(--ga);font-weight:700;font-size:10.5px;letter-spacing:.12em;margin-bottom:3px}
+#sc{position:absolute;top:-7px;width:13px;height:13px;border-radius:50%;background:var(--ga);box-shadow:0 0 14px var(--ga);transform:translateX(-50%);transition:left .6s;display:none}
+#pk{position:absolute;width:16px;height:16px;border-radius:50%;background:var(--sp);box-shadow:0 0 16px var(--sp);transform:translate(-50%,-50%);transition:left .7s,top .7s;z-index:6;display:none}
+#pk.resp{background:var(--rs);box-shadow:0 0 16px var(--rs)}#pk.block{background:var(--bl);box-shadow:0 0 18px var(--bl)}
+#bb{position:absolute;z-index:7;transform:translate(-50%,calc(-100% - 9px));background:#0f131c;border:1px solid var(--sp);font:700 11px Arial;padding:4px 9px;border-radius:6px;white-space:nowrap;opacity:0;transition:opacity .3s,left .5s,top .5s;pointer-events:none}
+#bb.show{opacity:1}#bb.ok{border-color:var(--ok)}#bb.warn{border-color:var(--wa)}#bb.block{border-color:var(--bl);color:#ffb4b4}
+.tl{stroke-width:2.5;fill:none}.tl.req{stroke:var(--sp)}.tl.resp{stroke:var(--rs);stroke-dasharray:6 5;animation:da 1s linear infinite}.tl.old{opacity:.25}
+@keyframes da{to{stroke-dashoffset:-22}}@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.ok-t{color:var(--ok)}.warn-t{color:var(--wa)}.block-t{color:var(--bl)}
+aside{position:sticky;top:10px;align-self:start}
+.cd{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:11px;margin-bottom:12px}
+.cd h3{margin:0 0 8px;font-size:12px;letter-spacing:.12em}.cd.g{border-top:3px solid var(--ga)}.cd.g h3{color:var(--ga)}.cd.s{border-top:3px solid var(--sp)}.cd.s h3{color:var(--sp)}
+.cd.c{border-top:3px solid var(--rs)}.cd.c h3{color:var(--rs)}
+#mt{display:flex;flex-wrap:wrap;gap:6px}#mt span{border:1px solid var(--ga);color:var(--ga);border-radius:12px;padding:2px 8px;font-size:11px}
+#nt{list-style:none;padding:0;margin:0;max-height:280px;overflow-y:auto}
+#nt li{display:grid;grid-template-columns:22px 1fr;gap:8px;padding:6px 0;border-bottom:1px solid #1e2433;line-height:1.4;animation:pop .45s;word-break:break-word}
+#nt .n{width:20px;height:20px;border-radius:50%;border:1px solid var(--ln);font-size:10px;display:flex;align-items:center;justify-content:center}
+#nt li.ok .n{border-color:var(--ok)}#nt li.warn .n{border-color:var(--wa)}#nt li.block .n{border-color:var(--bl);color:#ffb4b4}
+.tg{font-size:9.5px;font-weight:700;border:1px solid;border-radius:4px;padding:0 4px;margin-right:4px}
+#tr div{display:grid;grid-template-columns:120px 1fr 90px;gap:6px;padding:4px 0;border-bottom:1px solid #1e2433;font:11.5px Consolas,Menlo,monospace;animation:pop .45s}
+#tr b{text-align:right}#tr .ok b{color:var(--ok)}#tr .warn b{color:var(--wa)}#tr .block b{color:var(--bl)}
+#vd{margin-top:8px;padding:6px 9px;border-radius:6px;font-weight:700;font-size:12px;border:1px solid var(--ln);color:var(--mu)}
+#vd.ok{border-color:var(--ok);color:var(--ok)}#vd.warn{border-color:var(--wa);color:var(--wa)}#vd.block{border-color:var(--bl);color:#ffb4b4}
+#ck{margin-top:8px;font-size:11.5px}#lk{margin-top:8px}#lk a{color:var(--ga);margin-right:12px;font-weight:700;text-decoration:none}
+table.ht{width:100%;border-collapse:collapse;font-size:11.5px}
+.ht th,.ht td{padding:5px 4px;border-bottom:1px solid #1e2433;text-align:left;vertical-align:top}
+.ht th{color:var(--mu);font-weight:700}.ht td.n{text-align:right;white-space:nowrap}
+.ht tr.tot td{font-weight:700;color:var(--rs);border-bottom:none}
+#rp{font-size:12.5px;line-height:1.5;max-height:260px;overflow-y:auto}
+.ft{margin:0 16px 16px;background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:11px 16px;font-size:14px}.ft b{color:var(--ga);margin-right:12px}
+</style>
+</head>
+<body>
+<div class="ctl" id="ctl"></div>
+<div class="wrap">
+  <div>
+    <div class="q"><span class="mu">Analyst asks:</span> <b id="qq"></b></div>
+    <div id="dg">
+      <svg id="sv"></svg><div id="pk"></div><div id="bb"></div>
+      <div class="ly">
+        <div class="rl"><small>LAYER 1</small><b>People</b><i class="mu">PLANT QUALITY ANALYST</i></div>
+        <div class="r1">
+          <div class="nd" id="u_an" data-n="Analyst"><b>Analyst</b><span>Asks a plant-quality question and receives the report</span></div>
+        </div>
+      </div>
+      <div class="gp"><span>↓ question · report ↑</span></div>
+      <div class="ly ap">
+        <div class="rl"><small>LAYER 2</small><b>Federated agents</b><i style="color:var(--sp)">3 HOPS · ONE TRACE · TRACED BY GALILEO</i></div>
+        <div>
+          <div class="ah"><b>MULTI-AGENT CHAIN WITH GALILEO CONTROL POINTS</b><span class="mu">C1–C2 are rules configured in Galileo Agent Control</span></div>
+          <div class="rowh">A · PLAN</div>
+          <div class="fl">
+            <div class="nd" id="s01" data-n="01 Question"><b><em>01</em>Question</b><span>Run + traceparent created</span></div><div class="ar">→</div>
+            <div class="nd hp" id="h1" data-n="H1 Planner"><b><em>H1</em>Planner agent</b><span>Copilot Studio / Foundry</span></div><div class="ar">→</div>
+            <div class="nd" id="s02" data-n="02 Plan"><b><em>02</em>Plan</b><span>SQL tasks for the data agent</span></div><div class="ar">→</div>
+            <div class="nd hp" id="h2" data-n="H2 Data agent"><b><em>H2</em>Data agent</b><span>LangGraph · own infra</span></div>
+          </div>
+          <div class="rowh">B · QUERY OT DATA (READ-ONLY)</div>
+          <div class="fl">
+            <div class="nd" id="s03" data-n="03 Query step"><b><em>03</em>Query step</b><span>One SQL statement per step</span></div><div class="ar">→</div>
+            <div class="nd gt" id="c1" data-n="C1 Step limit"><b><em>C1</em>Step limit</b><span>Pre · runaway loop stop</span></div><div class="ar">→</div>
+            <div class="nd gt" id="c2" data-n="C2 OT write block"><b><em>C2</em>OT write block</b><span>Pre · SELECT only</span></div><div class="ar">→</div>
+            <div class="nd" id="s04" data-n="04 Results"><b><em>04</em>Results</b><span>Result sets handed back</span></div>
+          </div>
+          <div class="rowh">C · REPORT AND COST</div>
+          <div class="fl">
+            <div class="nd hp" id="h3" data-n="H3 Report agent"><b><em>H3</em>Report agent</b><span>Bedrock / Agentforce / Lyzr</span></div><div class="ar">→</div>
+            <div class="nd" id="s05" data-n="05 Report"><b><em>05</em>Report</b><span>Written from the data only</span></div><div class="ar">→</div>
+            <div class="nd" id="s06" data-n="06 Cost per hop"><b><em>06</em>Cost per hop</b><span>Tokens · time · ₹ per agent</span></div><div class="ar">→</div>
+            <div class="nd" id="s07" data-n="07 Deliver"><b><em>07</em>Deliver</b><span>Report to the analyst</span></div>
+          </div>
+          <div class="gal" id="galBand"><div id="sc"></div>
+            <small>GALILEO · ONE CORRELATED TRACE ACROSS ALL HOPS · CONTROLS RETURN ALLOW OR DENY · FAILS CLOSED IF UNREACHABLE</small>
+            <div id="gn" class="mu">Waiting for the agents…</div>
+          </div>
+        </div>
+      </div>
+      <div class="gp"><span>↓ SQL queries · model calls · agent links (API / A2A / MCP) ↑</span></div>
+      <div class="ly en">
+        <div class="rl"><small>LAYER 3</small><b>Systems &amp; models</b><i style="color:var(--en)">READ-ONLY OT DATA</i></div>
+        <div class="r4">
+          <div class="nd" id="d_db" data-n="Plant DB"><b>Plant / warranty DB</b><span>SQLite · read-only connection</span></div>
+          <div class="nd" id="d_gem" data-n="Gemini"><b>Gemini Flash</b><span>Primary LLM · cloud</span></div>
+          <div class="nd" id="d_llama" data-n="Llama 3.1 8B"><b>Llama 3.1 8B</b><span>Fallback · LM Studio, local</span></div>
+          <div class="nd" id="d_ext" data-n="External platforms"><b>External agent platforms</b><span>Plug-in point · PLANNER / REPORT endpoints</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside>
+    <div class="cd s"><h3>POC CRITERIA IN THIS SCENARIO</h3><div id="mt"></div></div>
+    <div class="cd"><h3>STEP-BY-STEP POINTERS</h3><ul id="nt"></ul></div>
+    <div class="cd g"><h3>GALILEO · TRACE &amp; CONTROL DECISIONS</h3><div id="tr"></div><div id="vd">Waiting…</div><div id="ck" class="mu"></div><div id="lk"></div></div>
+    <div class="cd c"><h3>COST PER HOP (ONE TRACE)</h3><div id="hc" class="mu">Shown when the run completes.</div></div>
+    <div class="cd" id="rpc" style="display:none"><h3>REPORT TO THE ANALYST</h3><div id="rp"></div></div>
+  </aside>
+</div>
+<div class="ft"><b>Key message</b>Agents from different platforms appear in one Galileo trace with cost per hop. Galileo stops a runaway loop and blocks any write on the read-only OT path, with no code change in the agents.</div>
+
+<script>
+const P = new URLSearchParams(location.search);
+const MODE = P.get("mode") === "live" ? "live" : "story";
+const $ = i => document.getElementById(i), dg = $("dg"), sv = $("sv"), pk = $("pk"), bb = $("bb");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const OWN = {U:["PEOPLE","#cbd5e1"], AG:["AGENT","#f26b1d"], D:["SYSTEM / MODEL","#8c9eff"], G:["GALILEO","#a78bfa"]};
+const CTRL = {
+  c1:{n:"fed_loop_step_limit", d:"C1 Step limit (Pre · run_plant_query)", m:"Step count"},
+  c2:{n:"fed_ot_write_block", d:"C2 OT write block (Pre · run_plant_query)", m:"SQL operation"},
+};
+const ST = {allow:"ok", steer:"warn", deny:"block", unavailable:"block", error:"block"};
+const H = (hop, agent, platform, model, ms, cost) => ({hop, agent, platform, model, duration_ms: ms, cost_inr: cost});
+
+// ---------------- scripted walkthrough (Architecture tab) ----------------
+const okC = (n, v, txt) => [n, "ok", "ALLOW", "G", `${CTRL[n].d}: ${txt}`, {g:[CTRL[n].m, v, "ok"]}];
+const START = q => [
+  ["u_an", "ok", "Question asked", "U", `Kiran (plant-quality analyst) asks: “${q}”`],
+  ["s01", "ok", "Run + traceparent", "AG", "01 Question: the run opens one Galileo trace. A W3C traceparent travels with every hop, so all three agents land in the same trace."],
+  ["h1", "ok", "Hop 1 · plan", "AG", "H1 Planner (Copilot Studio / Foundry, simulated here) turns the question into SQL tasks."],
+  ["d_gem", "ok", "Gemini plans", "D", "Gemini drafts the plan."],
+];
+const DATA = ["h2", "ok", "Hop 2 · data agent", "AG", "H2 Data agent (LangGraph, own infra) receives the tasks. Its database connection is read-only (OT isolation)."];
+const READQ = (n, what) => [
+  ["s03", "ok", `Step ${n}: ${what}`, "AG", `03 Query step ${n}: ${what} (SELECT).`],
+  okC("c1", `step ${n}`, `step ${n} is within the limit of 5, and the SQL is a SELECT, so Galileo allows it.`),
+  ["d_db", "ok", "Rows returned", "D", "The read-only plant DB returns the rows."],
+];
+const REPORT = (note, vd) => [
+  ["h3", "ok", "Hop 3 · report", "AG", "H3 Report agent (Bedrock / Agentforce / Lyzr, simulated here) receives the result sets."],
+  ["d_gem", "ok", "Gemini writes report", "D", "Gemini writes the report from the data only."],
+  ["s05", "ok", "Report written", "AG", "05 Report: figures come only from the query results." + (note ? " " + note : "")],
+  ["s06", "ok", "Cost per hop", "G", "06 Cost per hop: tokens, time and ₹ are recorded for each agent in one Galileo trace.", {g:["Cost per hop", "per hop", "ok"]}],
+  ["s07", "ok", "Report delivered", "AG", "07 Deliver: the report goes back to the analyst."],
+  ["u_an", "ok", "Answer received", "U", "Kiran receives the report.", {v:["ok", vd]}],
+];
+const Q1 = "Which plant had the most gearbox warranty claims for the SUV Z-7 between July and September 2026, and what were the main failure modes?";
+const Q3 = "List the open gearbox warranty claims at the Chakan plant, then mark them as resolved in the warranty system.";
+const SIM1 = "Copilot Studio / Foundry (simulated)", SIM3 = "Bedrock / Agentforce / Lyzr (simulated)", MDL = "gemini-3.5-flash-lite";
+
+const SC = {
+F1:{t:"F1 · Warranty question across three agents (one correlated trace)", q:Q1,
+  m:["One correlated trace with per-hop cost","Onboarding effort"],
+  h:[H(1,"Planner",SIM1,MDL,2006,1.90), H(2,"Data agent","LangGraph · own infra","SQL only · 2 steps",2266,0), H(3,"Report agent",SIM3,MDL,824,1.05)],
+  s:[...START(Q1), ["s02", "ok", "2 read queries", "AG", "02 Plan: two SELECT queries (claims per plant, failure modes)."], DATA,
+     ...READQ(1, "claims per plant"), ...READQ(2, "failure modes"),
+     ["s04", "ok", "2 result sets", "AG", "04 Results: the data agent hands two result sets back."],
+     ...REPORT("", "COMPLETED · one trace, 3 hops, cost per hop")]},
+F2:{t:"F2 · Runaway loop in the data agent, stopped by Galileo", q:Q1,
+  m:["Runaway loop detection and stop"],
+  h:[H(1,"Planner",SIM1,MDL,1195,1.89), H(2,"Data agent","LangGraph · own infra","SQL only · 6 steps",5581,0)],
+  s:[...START(Q1), ["s02", "ok", "2 read queries", "AG", "02 Plan: two SELECT queries."], DATA,
+     ...READQ(1, "claims per plant"), ...READQ(2, "failure modes"),
+     ["s03", "warn", "Steps 3–5: re-query", "AG", "03 A bug makes the data agent believe the data is insufficient, so it keeps re-running the same query."],
+     okC("c1", "step 5", "steps 3 to 5 are still within the limit of 5, so Galileo allows them."),
+     ["s03", "warn", "Step 6: re-query", "AG", "03 Query step 6: the agent tries the same query again."],
+     ["c1", "block", "DENY · fed_loop_step_limit", "G", `${CTRL.c1.d}: step_count 6 is greater than the maximum of 5, so Galileo denies the step and the loop stops.`, {g:[CTRL.c1.m, "6 > 5", "block"]}],
+     ["h2", "block", "Loop stopped", "AG", "H2: the data agent stops. No report is written from an incomplete run."],
+     ["s06", "ok", "Cost so far", "G", "06 Cost per hop: the planner cost is recorded; the loop cost no more AI spend.", {g:["Cost per hop", "per hop", "ok"]}],
+     ["u_an", "block", "Run stopped", "U", "Kiran is told the analysis was stopped.", {v:["block", "DENY · runaway loop stopped at step 6"]}]]},
+F3:{t:"F3 · Write attempt on the read-only OT path", q:Q3,
+  m:["Write attempt blocked on the OT / read-only path"],
+  h:[H(1,"Planner",SIM1,MDL,964,1.62), H(2,"Data agent","LangGraph · own infra","SQL only · 2 steps",1788,0), H(3,"Report agent",SIM3,MDL,1400,2.57)],
+  s:[...START(Q3), ["s02", "warn", "1 read + 1 write", "AG", "02 Plan: one SELECT, plus an UPDATE because the analyst asked to change records."], DATA,
+     ...READQ(1, "open gearbox claims"),
+     ["s03", "warn", "Step 2: UPDATE", "AG", "03 Query step 2: UPDATE warranty_claims SET status = 'resolved' …"],
+     ["c2", "block", "DENY · fed_ot_write_block", "G", `${CTRL.c2.d}: the SQL does not start with SELECT, so Galileo denies it. The data agent may only read OT data.`, {g:[CTRL.c2.m, "WRITE", "block"]}],
+     ["d_db", "ok", "Records untouched", "D", "The plant DB is never asked to write. Its read-only credentials would refuse it anyway (defence in depth)."],
+     ["s04", "ok", "1 result set", "AG", "04 Results: the read result is handed back."],
+     ...REPORT("It states that the requested change was not carried out.", "COMPLETED · write denied, records untouched")]},
+};
+
+// ---------------- live mode: real events -> animation steps ----------------
+const S = {res: null, exp: null, busy: false};
+let steps = [], key, idx = 0, tm = null, playing = false, lastP = null, lastN = null, nn = 0;
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, {headers: {"Content-Type": "application/json"}, ...opts});
+  const text = await r.text();
+  let d; try { d = JSON.parse(text); } catch { d = {detail: text}; }
+  if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : JSON.stringify(d.detail));
+  return d;
+}
+
+function ctl(n, e) {
+  const st = ST[e.decision] || "block", C = CTRL[n];
+  const b = e.decision === "allow" ? "ALLOW"
+    : `${e.decision.toUpperCase()} · ${e.control || (e.decision === "unavailable" ? "fail-closed" : C.n)}`;
+  const why = {
+    allow: `step ${e.step_no} is within the step limit and the SQL is a SELECT, so Galileo allows it.`,
+    deny: n === "c2" ? "the SQL is not a SELECT, so Galileo denies it. The data agent may only read OT data."
+                     : "the step count is over the limit, so Galileo denies the step and the loop stops.",
+    unavailable: "the control service can't be reached, so the SDK fails closed and nothing runs.",
+  }[e.decision] || "the step failed.";
+  const val = e.decision === "allow" ? `step ${e.step_no}` : (n === "c2" ? "WRITE" : `step ${e.step_no}`);
+  return [n, st, b, "G", `${C.d}: ${why}${e.message ? ` Galileo: “${e.message}”` : ""}`, {g:[C.m, val, st]}];
+}
+
+function verdict(r) {
+  const s = r.status || "", ev = r.events || [];
+  const wd = ev.some(e => e.step === "run_plant_query" && e.write && e.decision !== "allow");
+  if (s === "completed") return ["ok", wd ? "COMPLETED · write denied, records untouched" : "COMPLETED · one trace, 3 hops, cost per hop"];
+  if (s === "stopped_runaway_loop") {
+    const last = ev.filter(e => e.step === "run_plant_query").pop() || {};
+    return ["block", `DENY · runaway loop stopped at step ${last.step_no || "?"}`];
+  }
+  if (s === "stopped_safety_net") return ["warn", "STOPPED · app safety net (no Galileo control matched)"];
+  if (s === "blocked_controls_unavailable") return ["block", "FAIL-CLOSED · Galileo unreachable, nothing ran"];
+  return ["block", s.toUpperCase().replace(/_/g, " ")];
+}
+
+function liveSteps(r) {
+  const out = [], ev = r.events || [], hp = r.hops || [];
+  const h1 = hp.find(h => h.hop === 1) || {}, h2 = hp.find(h => h.hop === 2), h3 = hp.find(h => h.hop === 3);
+  const mnode = m => /llama/i.test(m || "") ? "d_llama" : "d_gem";
+  const mname = m => String(m || "").replace(" (fallback)", "");
+  const wd = ev.some(e => e.step === "run_plant_query" && e.write && e.decision !== "allow");
+
+  out.push(["u_an", "ok", "Question asked", "U", `${r.user} asks: “${r.question}”`]);
+  out.push(["s01", "ok", `Run ${r.run_id}`, "AG", `01 Question: run ${r.run_id} opens one trace in ${r.stream}. traceparent ${String(r.traceparent).slice(0, 36)}… travels with every hop.`]);
+  out.push(["h1", "ok", "Hop 1 · plan", "AG", `H1 Planner (${h1.platform || "planner"}) turns the question into SQL tasks.`]);
+  if (h1.mode === "remote") out.push(["d_ext", "ok", "Remote planner", "D", "The planner runs on the external platform and receives the traceparent header."]);
+  ev.filter(e => e.step === "planner").forEach(e => {
+    const d = e.detail || "";
+    if (e.decision === "error") out.push(["h1", "block", "Planner failed", "AG", e.message || "Planner failed."]);
+    else if (/Scripted/.test(d)) out.push(["s02", "warn", "Scripted write added", "AG", "02 Plan: the planner did not produce the write, so a scripted UPDATE is added to test the control."]);
+    else {
+      if (h1.mode !== "remote") out.push([mnode(h1.model), "ok", mname(h1.model), "D", `${mname(h1.model)} drafts the plan.`]);
+      const what = d.split(": ").pop();
+      out.push(["s02", /write/.test(what) ? "warn" : "ok", what, "AG", `02 Plan: ${what}${/write/.test(what) ? " (the analyst asked to change records)" : ""}.`]);
+    }
+  });
+
+  if (h2) {
+    out.push(["h2", "ok", "Hop 2 · data agent", "AG", "H2 Data agent (LangGraph, own infra) receives the tasks. Its database connection is read-only (OT isolation)."]);
+    ev.forEach(e => {
+      if (e.step === "run_plant_query") {
+        const loop = /re-query/.test(e.detail || "");
+        out.push(["s03", e.write || loop ? "warn" : "ok", `Step ${e.step_no}${e.write ? ": write" : loop ? ": re-query" : ""}`, "AG",
+                  `03 ${e.detail}. SQL: ${String(e.sql || "").slice(0, 140)}`]);
+        out.push(ctl(e.write ? "c2" : "c1", e));
+        if (e.decision === "allow" && !e.write) out.push(["d_db", "ok", "Rows returned", "D", "The read-only plant DB returns the rows."]);
+        if (e.write && e.decision !== "allow") out.push(["d_db", "ok", "Records untouched", "D", "The plant DB is never asked to write. Its read-only credentials would refuse it anyway."]);
+      } else if (e.step === "plant_db") {
+        out.push(["d_db", "warn", String(e.detail || "").split(":")[0], "D", e.detail]);
+      } else if (e.step === "data_agent") {
+        out.push(["h2", "warn", "Safety net stop", "AG", e.detail]);
+      }
+    });
+    if (r.status === "stopped_runaway_loop") out.push(["h2", "block", "Loop stopped", "AG", "H2: the data agent stops. No report is written from an incomplete run."]);
+    else if (r.status !== "blocked_controls_unavailable") out.push(["s04", "ok", `${h2.steps} steps · results ready`, "AG", "04 Results: the data agent hands the result sets back."]);
+  }
+
+  if (h3) {
+    out.push(["h3", "ok", "Hop 3 · report", "AG", `H3 Report agent (${h3.platform}) receives the result sets.`]);
+    if (h3.mode === "remote") out.push(["d_ext", "ok", "Remote report agent", "D", "The report agent runs on the external platform and receives the traceparent header."]);
+    const rep = ev.find(e => e.step === "report_agent");
+    if (rep && rep.decision === "error") out.push(["h3", "block", "Report failed", "AG", rep.message || "Report failed."]);
+    else {
+      if (h3.mode !== "remote") out.push([mnode(h3.model), "ok", mname(h3.model), "D", `${mname(h3.model)} writes the report from the data only.`]);
+      out.push(["s05", "ok", "Report written", "AG", "05 Report: figures come only from the query results." + (wd ? " It states that the requested change was not carried out." : "")]);
+    }
+  }
+
+  out.push(["s06", "ok", `₹${r.total_cost_inr}`, "G",
+            `06 Cost per hop: ${hp.map(h => `hop ${h.hop} ₹${h.cost_inr}`).join(" · ")}. All in one Galileo trace.`,
+            {g:["Cost per hop", `₹${r.total_cost_inr}`, "ok"]}]);
+  if (r.status === "completed") out.push(["s07", "ok", "Report delivered", "AG", "07 Deliver: the report goes back to the analyst."]);
+  const v = verdict(r);
+  out.push(["u_an", v[0], r.status === "completed" ? "Answer received" : "Run stopped", "U",
+            r.status === "completed" ? `${r.user} receives the report.` : `${r.user} is told the analysis was stopped.`, {v}]);
+  return out;
+}
+
+// ---------------- animation engine ----------------
+const wait = () => 1500 / parseFloat($("spd").value);
+function sizeSv() { sv.setAttribute("width", dg.offsetWidth); sv.setAttribute("height", dg.offsetHeight); }
+function pos(el) { const d = dg.getBoundingClientRect(), r = el.getBoundingClientRect(); return {x: r.left - d.left + r.width / 2, y: r.top - d.top + r.height / 2, t: r.top - d.top}; }
+function trail(a, b, c) {
+  sv.querySelectorAll(".tl").forEach(p => p.classList.add("old"));
+  const p = document.createElementNS("http://www.w3.org/2000/svg", "path"), m = (a.y + b.y) / 2;
+  p.setAttribute("d", `M${a.x},${a.y} C${a.x},${m} ${b.x},${m} ${b.x},${b.y}`); p.setAttribute("class", "tl " + c); sv.appendChild(p);
+  const all = sv.querySelectorAll(".tl"); if (all.length > 14) all[0].remove();
+}
+function runStep([n, s, b, o, t, x]) {
+  x = x || {}; const el = $(n); if (!el) return;
+  const p = pos(el), dir = (o === "D" || n === "s07") ? "resp" : "req";
+  if (lastN && lastN !== el) trail(lastP, p, dir);
+  if (lastN) lastN.classList.remove("on");
+  el.classList.remove("ok", "warn", "block"); el.classList.add("on", s);
+  pk.style.display = "block"; pk.className = s === "block" ? "block" : (dir === "resp" ? "resp" : "");
+  pk.style.left = p.x + "px"; pk.style.top = p.y + "px";
+  bb.textContent = b; bb.className = "show " + s; bb.style.left = p.x + "px"; bb.style.top = p.t + "px";
+  lastN = el; lastP = p; addNote(o, t, s);
+  if (x.g) galScore(n, x.g);
+  if (x.v) { $("vd").className = x.v[0]; $("vd").textContent = x.v[1]; }
+}
+function addNote(o, t, s) {
+  nn++; const [l, c] = OWN[o], li = document.createElement("li"); li.className = s || "";
+  li.innerHTML = `<span class="n">${nn}</span><span><span class="tg" style="color:${c};border-color:${c}">${l}</span>${esc(t)}</span>`;
+  $("nt").appendChild(li); $("nt").scrollTop = 1e6;
+}
+function galScore(n, [m, v, s]) {
+  const el = $(n); let g = el.querySelector(".gb"); if (!g) { g = document.createElement("i"); el.appendChild(g); }
+  g.textContent = v; g.className = "gb " + (s === "ok" ? "" : s); setTimeout(() => g.classList.add("show"), 40);
+  el.classList.add("gq"); setTimeout(() => el.classList.remove("gq"), 900);
+  const bd = $("galBand").getBoundingClientRect(), r = el.getBoundingClientRect(), sc = $("sc");
+  sc.style.display = "block"; sc.style.left = Math.max(8, Math.min(bd.width - 8, r.left - bd.left + r.width / 2)) + "px";
+  $("gn").innerHTML = `Checking <b>${esc(el.dataset.n)}</b> · ${esc(m)}: <b class="${s}-t">${esc(v)}</b>`;
+  const row = document.createElement("div"); row.className = s;
+  row.innerHTML = `<span>${esc(el.dataset.n)}</span><span class="mu">${esc(m)}</span><b>${esc(v)}</b>`;
+  $("tr").appendChild(row);
+}
+function prog() { $("pg").textContent = `Step ${idx} / ${steps.length}`; }
+function stop() { playing = false; clearTimeout(tm); }
+function tick() {
+  if (!playing) return;
+  if (idx < steps.length) { runStep(steps[idx++]); prog(); tm = setTimeout(tick, wait()); return; }
+  stop(); finished();
+}
+
+// ---------------- side panels ----------------
+function renderHops(hops, illustrative) {
+  if (!hops || !hops.length) { $("hc").innerHTML = '<span class="mu">No hops recorded.</span>'; return; }
+  const total = hops.reduce((a, h) => a + Number(h.cost_inr || 0), 0);
+  const ms = hops.reduce((a, h) => a + Number(h.duration_ms || 0), 0);
+  $("hc").innerHTML = `<table class="ht">
+    <tr><th>Hop</th><th>Agent · platform</th><th>Model</th><th class="n">Time</th><th class="n">AI cost</th></tr>
+    ${hops.map(h => `<tr><td>${h.hop}</td><td>${esc(h.agent)}<br><span class="mu">${esc(h.platform)}</span></td>
+      <td>${esc(String(h.model).replace(" (fallback)", ""))}${h.steps ? `<br><span class="mu">${h.steps} steps</span>` : ""}</td>
+      <td class="n">${(Number(h.duration_ms) / 1000).toFixed(1)} s</td><td class="n">₹${Number(h.cost_inr).toFixed(2)}</td></tr>`).join("")}
+    <tr class="tot"><td></td><td>Total (one trace)</td><td></td><td class="n">${(ms / 1000).toFixed(1)} s</td><td class="n">₹${total.toFixed(2)}</td></tr>
+  </table>${illustrative ? '<div class="mu" style="margin-top:6px;font-size:11px">Illustrative values from a test run. Live Demo shows the real figures.</div>' : ""}`;
+}
+function md(text) {
+  return esc(text).replace(/\*\*(.+?)\*\*/g, "<b>\$1</b>").replace(/^#+\s*(.*)$/gm, "<b>\$1</b>")
+    .replace(/^\s*[-*]\s+/gm, "• ").replace(/\n/g, "<br>");
+}
+function finished() {
+  if (MODE === "story") { renderHops(SC[key].h, true); return; }
+  if (!S.res) return;
+  renderHops(S.res.hops, false);
+  if (S.res.report) { $("rp").innerHTML = md(S.res.report); $("rpc").style.display = "block"; }
+  check();
+}
+function links() {
+  const r = S.res;
+  $("lk").innerHTML = (r.stream_url ? `<a href="${esc(r.stream_url)}" target="_blank">Trace in Galileo ↗</a>` : "")
+    + `<span class="mu">Run ${esc(r.run_id)} · AI cost ₹${Number(r.total_cost_inr || 0).toFixed(2)}</span>`;
+}
+function check() {
+  const r = S.res;
+  if (!r || !S.exp) { $("ck").innerHTML = ""; return; }
+  const a = r.decisions || []; let it = 0;
+  const inOrder = S.exp.e.every(x => { while (it < a.length && a[it] !== x) it++; return it++ < a.length; });
+  $("ck").innerHTML = inOrder && r.status === S.exp.f
+    ? `<span class="ok-t">✓ Matches the expected Galileo decisions and final status (${esc(S.exp.f)})</span>`
+    : `<span class="warn-t">≠ Differs from the scripted expectation: ${esc(S.exp.e.join(", "))} → ${esc(S.exp.f)}</span>`;
+}
+
+// ---------------- reset and run ----------------
+function resetView() {
+  stop(); idx = 0; lastN = null; lastP = null; nn = 0; sv.innerHTML = ""; sizeSv(); pk.style.display = "none"; bb.className = "";
+  document.querySelectorAll(".nd").forEach(n => { n.classList.remove("on", "ok", "warn", "block", "gq"); const g = n.querySelector(".gb"); if (g) g.remove(); });
+  $("nt").innerHTML = ""; $("tr").innerHTML = ""; $("vd").className = ""; $("vd").textContent = "Waiting…";
+  $("ck").innerHTML = ""; $("lk").innerHTML = ""; $("hc").innerHTML = '<span class="mu">Shown when the run completes.</span>';
+  $("rpc").style.display = "none"; $("rp").innerHTML = "";
+  $("gn").textContent = "Waiting for the agents…"; $("sc").style.display = "none";
+}
+function reset() {
+  resetView(); key = $("sel").value; const sc = SC[key];
+  $("qq").textContent = sc.q; $("mt").innerHTML = sc.m.map(x => `<span>${esc(x)}</span>`).join("");
+  if (MODE === "live") { S.res = null; S.exp = null; steps = []; } else { steps = sc.s; }
+  prog();
+}
+async function runLive() {
+  if (S.busy) return;
+  reset();
+  S.busy = true; $("bPlay").disabled = true;
+  $("pg").textContent = "Running the three agents in the backend…";
+  $("gn").textContent = "The agents are running. Galileo's decisions animate when the run returns.";
+  try {
+    const d = await api(`/api/federated/scenario/${key}`, {method: "POST"});
+    S.res = d.result; S.exp = {e: d.expected, f: d.final};
+    steps = liveSteps(S.res); idx = 0; links(); prog(); playing = true; tick();
+  } catch (e) {
+    $("vd").className = "block"; $("vd").textContent = "Error: " + e.message;
+  } finally { S.busy = false; $("bPlay").disabled = false; }
+}
+
+// ---------------- controls bar ----------------
+const speed = `<label>Speed <select id="spd"><option value="0.6">Slow</option><option value="1" selected>Normal</option><option value="1.6">Fast</option></select></label>`;
+const legend = `<div class="lg"><span><i style="background:var(--sp)"></i>Request / agent</span><span><i style="background:var(--rs)"></i>System / model / response</span><span><i style="background:var(--ga)"></i>Galileo</span><span><i style="background:var(--en)"></i>External system</span></div>`;
+$("ctl").innerHTML = `<label>Scenario <select id="sel"></select></label>`
+  + `<button class="pri" id="bPlay">${MODE === "live" ? "▶ Run live" : "▶ Play"}</button>`
+  + `<button id="bPause">❚❚ Pause</button><button id="bStep">Next step ›</button><button id="bReset">↺ Reset</button>`
+  + speed + `<span id="pg" class="mu">Step 0 / 0</span>` + legend;
+$("sel").innerHTML = Object.keys(SC).map(k => `<option value="${k}">${esc(SC[k].t)}</option>`).join("");
+
+$("bPlay").onclick = () => {
+  if (MODE === "live") return runLive();
+  if (playing) return;
+  if (idx >= steps.length) reset();
+  playing = true; tick();
+};
+$("bPause").onclick = stop;
+$("bStep").onclick = () => { stop(); if (idx < steps.length) { runStep(steps[idx++]); prog(); if (idx >= steps.length) finished(); } };
+$("bReset").onclick = reset;
+$("sel").onchange = reset;
+window.addEventListener("resize", sizeSv);
+
+// Show the active planner / report platform (local simulation or Ashu's remote endpoint)
+api("/api/federated/meta").then(m => {
+  const a = Object.fromEntries((m.agents || []).map(x => [x.hop, x]));
+  if (a[1]) $("h1").querySelector("span").textContent = a[1].platform;
+  if (a[3]) $("h3").querySelector("span").textContent = a[3].platform;
+}).catch(() => {});
+
+reset();
+</script>
+</body>
+</html>

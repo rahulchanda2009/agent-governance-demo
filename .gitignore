@@ -1,0 +1,38 @@
+# ---------------- Secrets ----------------
+.env
+.env.*
+.env_*
+*.env
+!.env.example
+*.pem
+*.key
+
+# ---------------- Backups ----------------
+*_BKP
+*_bkp
+*_old
+*.bak
+*.orig
+
+# ---------------- Python ----------------
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# ---------------- Local data and logs ----------------
+*.db
+*.sqlite
+*.log
+
+# ---------------- Not part of this repo ----------------
+# Copilot Studio / Dataverse bridge runs from a separate environment.
+bridge/
+
+# ---------------- OS / editor ----------------
+.DS_Store
+.vscode/
+.idea/
+~$*
